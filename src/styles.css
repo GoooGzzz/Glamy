@@ -25,3 +25,22 @@
 @media(max-width:700px){.year-end-promo{margin:0 6%;padding:32px 6%;grid-template-columns:1fr;min-height:0}.promo-side{position:absolute;right:3%;top:17%;opacity:.22}.promo-copy{max-width:80%}.category-grid-three{grid-template-columns:repeat(3,1fr)}.category-card{height:180px}}
 @media(max-width:560px){.real-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 10px}.real-product-image{height:190px}.product-price-row{align-items:flex-start;flex-direction:column;gap:4px}.product-price-row>span{text-align:start}.product-actions{gap:7px}.source-link{font-size:8px}.catalogue-toolbar{align-items:flex-start;flex-direction:column}.category-grid-three{gap:8px}.category-grid-three .category-card{height:150px;padding:10px}.category-grid-three .category-name{font-size:11px}.hero-product-one{height:75%;width:54%;right:20%}.hero-product-two{height:38%;width:36%}.hero-product-three{height:48%;width:33%}.hero-stage-label{font-size:7px}}
 .promo-perks{display:flex;flex-wrap:wrap;gap:7px;margin:-7px 0 16px}.promo-perks span{border:1px solid #bfa28d55;padding:6px 8px;color:#ddc8b9;font-size:8px;letter-spacing:.05em}
+
+/* GLAMY VIP footer and dimensional social links */
+.footer{padding:48px 9% 20px;display:grid;grid-template-columns:1fr 1fr;gap:30px 8%;background:linear-gradient(135deg,#211d1c 0%,#342724 58%,#4c3531 100%);color:#f7eee7;position:relative;isolation:isolate;overflow:hidden}
+.footer:before{content:"";position:absolute;z-index:-1;width:430px;height:430px;border:1px solid #d5b59a30;border-radius:50%;right:-110px;top:-230px;box-shadow:0 0 0 28px #d5b59a09,0 0 0 58px #d5b59a08}
+.footer-brand .wordmark{color:#fff4e9}.footer-brand .wordmark span{color:#d7a18e}
+.footer-brand p{font-size:13px;color:#e1d1c5;margin:10px 0 8px}.footer-signature{font:700 8px "Manrope",sans-serif;letter-spacing:.19em;color:#bca393}
+.footer-social{justify-self:end;min-width:250px}.footer-social-kicker{display:block;font:700 9px "Manrope",sans-serif;letter-spacing:.2em;color:#d7b49f;margin:7px 0 17px}
+.social-links{display:flex;gap:15px;align-items:center}
+.social-3d{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff2e7;perspective:500px;transition:transform .25s ease}
+.social-3d:hover{transform:translateY(-5px)}
+.social-icon-face{width:48px;height:48px;display:grid;place-items:center;border:1px solid #e7c7b266;border-radius:15px;background:linear-gradient(145deg,#73544b,#302421 70%);box-shadow:inset 2px 2px 4px #ffffff30,inset -3px -4px 7px #120d0c80,7px 9px 15px #100b0b80;transform:rotateX(9deg) rotateY(-12deg);transition:all .25s ease}
+.social-3d:hover .social-icon-face{transform:rotateX(0) rotateY(0) translateZ(9px);box-shadow:inset 2px 2px 4px #ffffff45,0 12px 20px #120d0c80}
+.social-icon-face svg{width:23px;height:23px;fill:none;stroke:#f6e5d8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.social-icon-face svg path{fill:#f6e5d8;stroke:none}.social-icon-face svg .social-dot{fill:#f6e5d8;stroke:none}
+.facebook-3d .social-icon-face{background:linear-gradient(145deg,#6682a7,#233b59 75%);border-color:#a9c2df66}
+.social-label{font-size:11px;font-weight:600;letter-spacing:.02em}
+.footer-social>small{display:block;max-width:330px;margin-top:15px;color:#bba99d;font-size:9px;line-height:1.8}
+.footer-bottom{grid-column:1/-1;border-top:1px solid #ffffff20;padding-top:16px;margin-top:12px;display:flex;justify-content:space-between;gap:15px;color:#bba99d;font:8px "Manrope",sans-serif;letter-spacing:.14em}
+@media(max-width:620px){.footer{padding:35px 7% 18px;grid-template-columns:1fr;gap:24px}.footer-social{justify-self:start}.footer-bottom{margin-top:3px}.social-icon-face{width:44px;height:44px}}
