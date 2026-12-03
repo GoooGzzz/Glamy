@@ -17,13 +17,13 @@ GLAMY is an Egypt-first, Arabic/English multi-vendor beauty commerce platform in
 
 | Area | Current status |
 |---|---|
-| Web application | React + TypeScript + Vite storefront foundation |
+| Web application | Bilingual React + TypeScript + Vite storefront with responsive product photography and category filters |
 | API runtime | Cloudflare Worker with health route |
 | Customer identity | Register, login, current-session, logout routes implemented |
 | Authentication storage | D1 migration for hashed sessions and rate-limit state |
-| Marketplace schema | Initial vendors, memberships, catalogue, inventory, orders, shipments, payment-event and audit tables |
+| Marketplace schema | Vendors, memberships, catalogue, inventory, orders, shipments, payment events, audit logs and persistent customer carts |
 | CI | GitHub Actions typecheck/build workflow |
-| Production infrastructure | Not provisioned or deployed |
+| Sourced catalogue preview | 13 retail-reference products with Egyptian EGP prices and retailer product images; demo-only, not purchasable |\n| Year-end campaign | 15% offer / delivery threshold / gift threshold shown as a non-redeemable campaign preview |\n| Production infrastructure | Not provisioned or deployed |
 | Vendor workflows / checkout / payments / couriers | Planned; not live |
 
 ## Technology
@@ -84,7 +84,7 @@ Before public launch, GLAMY still requires email verification, password reset, b
 
 ## Project status and collaboration
 
-The application is not yet a production marketplace. The storefront catalogue contains sample data; vendor authorization workflows, persistent cart/checkout, payment verification, courier integrations, settlements, and production operations remain unfinished.
+The application is not yet a production marketplace. The storefront currently presents 13 sourced product-reference listings with retailer image links and prices checked on 3 December 2026. These are demo-only listings, not GLAMY inventory or supplier offers. The preview bag is local UI state; the Worker cart/order APIs are separate and D1 is not yet provisioned. Vendor registration and management, live payment verification, courier integrations, settlements, and production operations remain unfinished.
 
 Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Security vulnerabilities and credentials must not be posted in public issues.
 
