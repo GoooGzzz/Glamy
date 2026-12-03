@@ -20,7 +20,7 @@ export default function App(){
  const visible=useMemo(()=>activeCategory==="all"?products:products.filter(p=>p.category===activeCategory),[activeCategory,products]);
  const labels:Record<ProductCategory,string>={skincare:t.skincare,makeup:t.makeup,fragrance:t.fragrance};
  const add=(p:Product)=>{setBagCount(n=>n+1);setNotice((isArabic?p.nameAr:p.nameEn)+(isArabic?" أُضيف إلى حقيبة العرض":" added to preview bag"));window.setTimeout(()=>setNotice(""),2500);};
- return <main className={isArabic?"app arabic":"app english"} dir={isArabic?"rtl":"ltr"}>
+ return <main id="top" className={isArabic?"app arabic":"app english"} dir={isArabic?"rtl":"ltr"}>
   <div className="announcement">{t.announcement}</div>
   <header className="header"><a className="wordmark" href="#" aria-label="GLAMY home">glamy<span>.</span></a><nav className="nav-links" aria-label="Main navigation">{t.nav.map((n,i)=><a href={i===0?"#discover":"#featured"} key={n}>{n}</a>)}</nav><div className="header-actions"><button className="language" onClick={()=>setLanguage(isArabic?"en":"ar")}>{isArabic?"EN":"عربي"}</button><button className="account" onClick={()=>setNotice(t.cartMessage)}>{t.account}</button><button className="bag" onClick={()=>setBagOpen(v=>!v)}>{t.bag}<span className="bag-count">{bagCount}</span></button></div></header>
   <section className="hero"><div className="hero-copy"><span className="eyebrow"><i/>{t.eyebrow}</span><h1>{t.title}<br/><em>{t.accent}</em></h1><p>{t.intro}</p><div className="hero-actions"><a className="primary-button" href="#featured">{t.shop}<span>↗</span></a><a className="text-link" href="#discover">{t.categoriesTitle}<span>←</span></a></div><div className="hero-note"><span className="note-line"/>{t.note}</div></div><div className="hero-art hero-product-stage"><div className="hero-stage-glow"/><img className="hero-product hero-product-one" src={demoProducts[7].image} alt="Valentino Donna Born In Roma fragrance"/><img className="hero-product hero-product-two" src={demoProducts[4].image} alt="Clarins Lip Comfort Oil"/><img className="hero-product hero-product-three" src={demoProducts[0].image} alt="CeraVe Foaming Cleanser"/><span className="hero-stage-label">THE BEAUTY EDIT · 2026</span></div></section>
@@ -32,6 +32,17 @@ export default function App(){
    <div className="product-grid real-product-grid">{visible.map(p=><article className="product-card real-product-card" key={p.id}><a className="real-product-image" href={p.sourceUrl} target="_blank" rel="noreferrer" aria-label={p.nameEn+" retailer listing"}><img src={p.image} alt={p.brand+" "+p.nameEn} loading="lazy"/><span className="product-demo-label">{t.demo}</span>{p.tag&&<span className="product-editorial-tag">{p.tag==="Bestseller"?(isArabic?"الأكثر طلباً":"Bestseller"):p.tag==="Premium pick"?(isArabic?"اختيار فاخر":"Premium pick"):(isArabic?"اختيار جديد":"New edit")}</span>}</a><div className="product-meta"><span>{p.brand}</span><span>{p.size}</span></div><h3>{isArabic?p.nameAr:p.nameEn}</h3><div className="product-price-row"><strong>{money(p.price)} <small>EGP</small></strong><span>{t.checked}: {p.checkedAt||"—"}</span></div><div className="product-actions"><button className="add-button" onClick={()=>add(p)}>{t.add}<span>＋</span></button><a className="source-link" href={p.sourceUrl} target="_blank" rel="noreferrer">{t.source} ↗</a></div><p className="product-source-caption">{p.sourceName} · {t.priceNote}</p></article>)}</div><p className="demo-note">{t.sourceNote}</p>
   </section>
   {bagOpen&&<aside className="preview-bag" role="status"><button onClick={()=>setBagOpen(false)} aria-label="Close bag">×</button><strong>{t.bag} · {bagCount}</strong><p>{t.cartMessage}</p></aside>}{notice&&<div className="toast-notice" role="status">{notice}</div>}
-  <footer className="footer"><a className="wordmark" href="#">glamy<span>.</span></a><p>{t.footer}</p><span>© GLAMY 2026</span></footer>
+  <footer className="footer">
+   <div className="footer-brand"><a className="wordmark" href="#top">glamy<span>.</span></a><p>{t.footer}</p><span className="footer-signature">{isArabic?"اختيارات استثنائية · تجربة أرقى":"EXCEPTIONAL EDITS · A HIGHER BEAUTY EXPERIENCE"}</span></div>
+   <div className="footer-social">
+    <span className="footer-social-kicker">{isArabic?"تابعينا":"FOLLOW THE GLAMY EDIT"}</span>
+    <div className="social-links">
+     <a className="social-3d instagram-3d" href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram"><span className="social-icon-face"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle className="social-dot" cx="17.5" cy="6.5" r="1"/></svg></span><span className="social-label">Instagram</span></a>
+     <a className="social-3d facebook-3d" href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label="Facebook"><span className="social-icon-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H8V13h2.8v8z"/></svg></span><span className="social-label">Facebook</span></a>
+    </div>
+    <small>{isArabic?"روابط المنصات للمعاينة — أضيفي روابط صفحات GLAMY الرسمية عند اعتمادها.":"Platform previews — replace with GLAMY’s official profile URLs when confirmed."}</small>
+   </div>
+   <div className="footer-bottom"><span>© GLAMY 2026</span><span>{isArabic?"الجمال في أدق التفاصيل":"BEAUTY IS IN THE DETAILS"}</span></div>
+  </footer>
  </main>;
 }
