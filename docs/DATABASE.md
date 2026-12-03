@@ -69,6 +69,9 @@ Never trust a vendor ID or role supplied only by the browser.
 ## Migration history
 
 - `0001_marketplace_core.sql`: core marketplace, catalogue, stock, orders, fulfilment, payment-event and audit tables.
-- `0002_identity_auth.sql`: platform role, sessions and authentication rate-limit tables.\n- `0003_customer_commerce.sql`: persistent customer carts and customer order lookup index.\n- `0004_demo_catalogue.sql`: product image/source metadata and 13 clearly marked, non-purchasable retail reference products.
+- `0002_identity_auth.sql`: platform role, sessions and authentication rate-limit tables.
+- `0003_customer_commerce.sql`: persistent customer carts and customer order lookup index.
+- `0004_demo_catalogue.sql`: product image/source metadata and 13 clearly marked, non-purchasable retail reference products.
+- `0005_salon_appointments.sql`: customer appointment requests with pending salon confirmation and unpaid wallet/InstaPay deposit metadata.
 
 Apply migrations in numeric order to a provisioned D1 database. Review schema changes and migration rollback implications before applying them to a shared or production environment.

@@ -48,3 +48,26 @@ test("checkout rejects a cross-origin request", async () => {
   }), env);
   assert.equal(response.status, 403);
 });
+
+test("salon appointment requests require a customer session", async () => {
+  const response = await worker.fetch(new Request("https://glamy.test/api/salon-appointments", {
+    method: "POST",
+    headers: { Origin: "https://glamy.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ salonSlug: "elle-zamalek", serviceId: "blowout", appointmentDate: "2026-12-10", appointmentTime: "13:00", paymentMethod: "wallet" }),
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("salon appointment requests reject cross-origin submissions", async () => {
+  const response = await worker.fetch(new Request("https://glamy.test/api/salon-appointments", {
+    method: "POST",
+    headers: { Origin: "https://attacker.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ salonSlug: "elle-zamalek", serviceId: "blowout", appointmentDate: "2026-12-10", appointmentTime: "13:00", paymentMethod: "wallet" }),
+  }), env);
+  assert.equal(response.status, 403);
+});
+
+test("salon appointment history requires a customer session", async () => {
+  const response = await worker.fetch(new Request("https://glamy.test/api/salon-appointments"), env);
+  assert.equal(response.status, 401);
+});

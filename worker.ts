@@ -260,11 +260,69 @@ async function commerce(request: Request, env: Env): Promise<Response> {
   return json({ error: "Not found" }, 404);
 }
 
+const salonDirectory: Record<string, string> = {
+  "beauty-and-more": "Beauty & More",
+  "bqueen-mohandessin": "BQueen Salon",
+  "elle-zamalek": "ELLE Salon",
+  "jt-degla-maadi": "JT Beauty Center",
+  "four-golden-square": "FOUR Beauty Lounge",
+};
+const salonServicePrices: Record<string, number> = { blowout: 75_000, manicure: 55_000, facial: 120_000 };
+const salonTimes = new Set(["11:00", "13:00", "15:00", "17:00", "19:00"]);
+async function salonAppointments(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  if (request.method === "POST" && !sameOrigin(request)) return json({ error: "Invalid request origin" }, 403);
+  const user = await sessionUser(request, env.DB);
+  if (!user) return json({ error: "Authentication required" }, 401);
+  if (request.method === "GET") {
+    const rows = await env.DB.prepare(`SELECT id, reference, salon_slug, salon_name, service_id,
+      appointment_date, appointment_time, currency, price_minor, deposit_minor, payment_method,
+      deposit_status, appointment_status, created_at
+      FROM salon_appointment_requests WHERE customer_id = ?
+      ORDER BY appointment_date DESC, appointment_time DESC LIMIT 50`).bind(user.id).all();
+    return json({ appointments: rows.results });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let body: { salonSlug?: string; serviceId?: string; appointmentDate?: string; appointmentTime?: string; paymentMethod?: string };
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+  const salonSlug = body.salonSlug ?? "";
+  const serviceId = body.serviceId ?? "";
+  const appointmentDate = body.appointmentDate ?? "";
+  const appointmentTime = body.appointmentTime ?? "";
+  const paymentMethod = body.paymentMethod ?? "";
+  const price = salonServicePrices[serviceId];
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(appointmentDate) ? new Date(`${appointmentDate}T00:00:00Z`) : null;
+  const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  const lastBookableDay = new Date(today); lastBookableDay.setUTCDate(lastBookableDay.getUTCDate() + 60);
+  if (!salonDirectory[salonSlug] || !price || !parsedDate || Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== appointmentDate || parsedDate < today || parsedDate > lastBookableDay ||
+      !salonTimes.has(appointmentTime) || !["wallet", "instapay"].includes(paymentMethod))
+    return json({ error: "Choose an available salon, service, date, time and wallet or InstaPay payment method" }, 400);
+  const id = crypto.randomUUID();
+  const dateToken = appointmentDate.replace(/-/g, "");
+  const reference = `GLS-${dateToken}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+  const deposit = Math.ceil(price * 0.2);
+  try {
+    await env.DB.prepare(`INSERT INTO salon_appointment_requests
+      (id, reference, customer_id, salon_slug, salon_name, service_id, appointment_date, appointment_time,
+       price_minor, deposit_minor, payment_method)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, reference, user.id, salonSlug, salonDirectory[salonSlug], serviceId, appointmentDate,
+        appointmentTime, price, deposit, paymentMethod).run();
+  } catch {
+    return json({ error: "That time was just requested. Please choose another appointment time." }, 409);
+  }
+  return json({ appointment: { id, reference, salonSlug, salonName: salonDirectory[salonSlug], serviceId,
+    appointmentDate, appointmentTime, currency: "EGP", priceMinor: price, depositMinor: deposit,
+    paymentMethod, depositStatus: "pending", status: "requested" } }, 201);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === "/api/health") return json({ ok: true, service: "glamy-api", environment: "cloudflare-workers", timestamp: new Date().toISOString() });
     if (path.startsWith("/api/auth/")) return auth(request, env);
+    if (path === "/api/salon-appointments") return salonAppointments(request, env);
     if (path === "/api/products" || path === "/api/cart" || path === "/api/cart/items" || path === "/api/orders") return commerce(request, env);
     if (path.startsWith("/api/")) return json({ error: "Not found" }, 404);
     return env.ASSETS.fetch(request);

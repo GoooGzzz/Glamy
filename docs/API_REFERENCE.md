@@ -104,6 +104,30 @@ Revokes the current server-side session when a valid session cookie is present a
 
 Success: `200` with `{ "ok": true }`.
 
+## Salon appointment requests
+
+### `POST /api/salon-appointments`
+
+Creates a customer-owned appointment request for one of the five listed Cairo salon branches. The request stores an estimated service price, a 20% deposit amount, and the selected wallet or InstaPay method. It does not capture payment or confirm the appointment; `depositStatus` is `pending` and the salon must accept the request before payment is completed.
+
+Request:
+
+```json
+{
+  "salonSlug": "elle-zamalek",
+  "serviceId": "blowout",
+  "appointmentDate": "2026-12-10",
+  "appointmentTime": "13:00",
+  "paymentMethod": "wallet"
+}
+```
+
+Accepted service IDs are `blowout`, `manicure`, and `facial`. Times are selected from the UI's current sample slots. The Worker calculates the service price and deposit; browser-submitted prices are ignored. Requests require an authenticated customer and same-origin POST. Unique salon/date/time conflicts return `409`.
+
+### `GET /api/salon-appointments`
+
+Returns the authenticated customer's appointment requests. An unauthenticated request returns `401`.
+
 ## Browser example
 
 ```ts
@@ -132,4 +156,4 @@ These controls are an initial implementation, not a completed production securit
 
 ## Planned, not implemented
 
-There are currently no implemented public endpoints for vendor applications, vendor catalogue management, inventory, cart persistence, checkout, orders, payment webhooks, shipment tracking, returns, payouts, or marketplace reporting. Do not build client integrations against these as if they already exist.
+There are currently no implemented public endpoints for vendor applications, vendor catalogue management, inventory, payment capture/webhooks, shipment tracking, returns, payouts, or marketplace reporting. Salon payments are recorded as pending preferences; no wallet or InstaPay integration captures the deposit yet.
