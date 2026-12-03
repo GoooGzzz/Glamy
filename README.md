@@ -1,50 +1,91 @@
-# GLAMY Marketplace
+# GLAMY
 
-Bilingual Arabic/English multi-vendor beauty marketplace for Egypt.
+**Egypt's bilingual beauty marketplace — built for customers, brands, and independent sellers.**
 
-## Stack
-- React + TypeScript + Vite
-- Cloudflare Workers API
-- Cloudflare D1 relational data
-- Cloudflare R2 planned for product media
+GLAMY is an Egypt-first, Arabic/English multi-vendor beauty commerce platform in active development. The project is building a connected foundation for product discovery, vendor operations, marketplace governance, and the commerce infrastructure required for local payments and fulfilment.
 
-## Local development
+> **Build with ambition. Ship with evidence.** This repository distinguishes working code from roadmap targets; planned integrations are never presented as live services.
+
+## Product direction
+
+- **Customer experience:** bilingual discovery, product catalogue, variants, customer accounts, and a future end-to-end shopping journey.
+- **Vendor ecosystem:** vendor applications, approval, catalogues, inventory, order fulfilment, and vendor-scoped team permissions.
+- **Marketplace operations:** moderation, support, financial visibility, auditability, and platform controls.
+- **Egypt-first commerce:** COD, digital wallets, InstaPay-related workflows, courier integrations, returns, and vendor settlement — subject to provider capability, commercial agreements, and implementation.
+
+## Current engineering foundation
+
+| Area | Current status |
+|---|---|
+| Web application | React + TypeScript + Vite storefront foundation |
+| API runtime | Cloudflare Worker with health route |
+| Customer identity | Register, login, current-session, logout routes implemented |
+| Authentication storage | D1 migration for hashed sessions and rate-limit state |
+| Marketplace schema | Initial vendors, memberships, catalogue, inventory, orders, shipments, payment-event and audit tables |
+| CI | GitHub Actions typecheck/build workflow |
+| Production infrastructure | Not provisioned or deployed |
+| Vendor workflows / checkout / payments / couriers | Planned; not live |
+
+## Technology
+
+- React, TypeScript, Vite
+- Cloudflare Workers
+- Cloudflare D1
+- Cloudflare R2 planned for media
+- GitHub Actions for continuous integration
+
+## Developer documentation
+
+| Document | What it covers |
+|---|---|
+| [Developer Overview](docs/DEVELOPER_OVERVIEW.md) | Mission, capabilities, implementation status, roadmap |
+| [System Architecture](docs/ARCHITECTURE.md) | System context, request path, trust boundaries, deployment sequence |
+| [API Reference](docs/API_REFERENCE.md) | Implemented API routes, payloads, responses and limitations |
+| [Database Model](docs/DATABASE.md) | Migration-backed tables, ER diagram and authorization requirements |
+| [Contributing](CONTRIBUTING.md) | Local setup, standards, pull request workflow |
+| [Implementation Plan](docs/GLAMY_IMPLEMENTATION_PLAN.md) | Milestones and architecture decisions |
+
+## Run locally
+
+Requirements: a current Node.js LTS release and npm.
+
 ```bash
+git clone https://github.com/GoooGzzz/Glamy.git
+cd Glamy
 npm install
 npm run dev
 ```
 
-## Build and checks
+## Validate changes
+
 ```bash
 npm run typecheck
 npm run build
 ```
 
+For Worker and D1 work, configure Wrangler and use a local D1 database. Do not run local development against production data.
+
 ## Database migrations
-Configure the D1 database binding as `DB` in `wrangler.jsonc`, then apply migrations in order:
+
+Provision a D1 database and configure its binding as `DB` before applying migrations:
+
 ```bash
 npx wrangler d1 migrations apply glamy-marketplace --local
 npx wrangler d1 migrations apply glamy-marketplace --remote
 ```
 
-## Authentication API
-Migration `0002_identity_auth.sql` adds platform roles, opaque server-side sessions, and rate-limit state.
-- `POST /api/auth/register` — customer registration. JSON: `{ "fullName", "email", "phone?", "password" }`
-- `POST /api/auth/login` — email/password authentication.
-- `GET /api/auth/me` — current session user.
-- `POST /api/auth/logout` — revoke current session.
+Apply remote migrations only after verifying the target account, database, migration plan, and backup/rollback approach.
 
-Passwords use PBKDF2-HMAC-SHA-256 (310,000 iterations) with a unique random salt. Random session tokens are stored only as SHA-256 hashes and delivered through Secure, HttpOnly, SameSite=Strict cookies. POST endpoints check request origin and enforce a per-IP attempt limit.
+## Authentication notes
 
-## Before public launch
-- Provision D1 and bind it as `DB`; apply migrations before enabling API routes.
-- Add email verification, password reset, bot protection, and monitoring.
-- Provision the first administrator through a controlled, audited operator process. Public admin self-registration is intentionally absent.
-- Configure HTTPS and test cookie behavior on the final domain.
+The current customer identity implementation uses PBKDF2-HMAC-SHA-256 password derivation with a unique random salt and opaque server-side sessions whose stored values are SHA-256 hashes. Session cookies are Secure, HttpOnly, and SameSite=Strict. These are initial controls, not a complete production security programme.
 
-The storefront still uses sample catalogue data. Checkout, vendor onboarding, payments, courier integrations, and production admin workflows are not enabled yet.
+Before public launch, GLAMY still requires email verification, password reset, bot mitigation, security and abuse monitoring, robust tests, controlled administrator provisioning, and production infrastructure validation.
 
+## Project status and collaboration
 
-## For developers
+The application is not yet a production marketplace. The storefront catalogue contains sample data; vendor authorization workflows, persistent cart/checkout, payment verification, courier integrations, settlements, and production operations remain unfinished.
 
-Read the [GLAMY Developer Overview](docs/DEVELOPER_OVERVIEW.md) for the platform mission, current implementation status, architecture, engineering principles, roadmap, and contribution workflow.
+Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Security vulnerabilities and credentials must not be posted in public issues.
+
+**Repository:** https://github.com/GoooGzzz/Glamy
