@@ -43,3 +43,8 @@ Passwords use PBKDF2-HMAC-SHA-256 (310,000 iterations) with a unique random salt
 - Configure HTTPS and test cookie behavior on the final domain.
 
 The storefront still uses sample catalogue data. Checkout, vendor onboarding, payments, courier integrations, and production admin workflows are not enabled yet.
+
+
+## For developers
+
+Read the [GLAMY Developer Overview](docs/DEVELOPER_OVERVIEW.md) for the platform mission, current implementation status, architecture, engineering principles, roadmap, and contribution workflow.
