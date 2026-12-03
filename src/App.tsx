@@ -1,152 +1,37 @@
-import { useState } from "react";
-
+import { useEffect, useMemo, useState } from "react";
+import { campaignPreview, demoProducts, type DemoProduct, type ProductCategory } from "./data/products";
 type Language = "ar" | "en";
-
+type Product = DemoProduct;
 const copy = {
-  ar: {
-    announcement: "توصيل لكل أنحاء مصر · اكتشفي علامات الجمال التي تستحقك",
-    nav: ["اكتشفي", "المكياج", "العناية بالبشرة", "العطور", "العلامات التجارية"],
-    account: "حسابي",
-    bag: "حقيبتي",
-    eyebrow: "جمالكِ، بطريقتكِ",
-    title: "كل ما تحبينه في عالم الجمال،",
-    accent: "في مكان واحد.",
-    intro: "اكتشفي منتجات مختارة من علامات تجارية موثوقة، وقارني بسهولة، واطلبي بثقة حتى باب بيتك.",
-    shop: "ابدئي التسوق",
-    explore: "اكتشفي مجموعتنا",
-    note: "تجربة جمال جديدة صُممت لكِ",
-    categoriesTitle: "اكتشفي ما يناسبكِ",
-    categoriesSub: "اختيارات لكل لحظة، ولكل نسخة منكِ.",
-    categories: ["العناية بالبشرة", "المكياج", "العناية بالشعر", "العطور"],
-    featured: "اختيارات GLAMY",
-    featuredSub: "منتجات تستحق مكاناً في روتينكِ.",
-    viewAll: "عرض الكل",
-    add: "أضيفي للحقيبة",
-    from: "ابتداءً من",
-    vendors: "علامات موثوقة",
-    delivery: "توصيل مرن",
-    support: "مساعدة حقيقية",
-    footer: "الجمال يبدأ باختياركِ.",
-  },
-  en: {
-    announcement: "Delivery across Egypt · Discover beauty brands worth knowing",
-    nav: ["Discover", "Makeup", "Skincare", "Fragrance", "Brands"],
-    account: "Account",
-    bag: "My bag",
-    eyebrow: "BEAUTY, YOUR WAY",
-    title: "Everything you love about beauty,",
-    accent: "all in one place.",
-    intro: "Explore considered products from trusted brands, compare with ease, and shop with confidence — delivered to your door.",
-    shop: "Start shopping",
-    explore: "Explore the edit",
-    note: "A new beauty experience, made for you",
-    categoriesTitle: "Find your kind of beauty",
-    categoriesSub: "Thoughtful picks for every moment and every version of you.",
-    categories: ["Skincare", "Makeup", "Haircare", "Fragrance"],
-    featured: "The GLAMY edit",
-    featuredSub: "Good finds for your everyday ritual.",
-    viewAll: "View all",
-    add: "Add to bag",
-    from: "From",
-    vendors: "Trusted brands",
-    delivery: "Flexible delivery",
-    support: "Real support",
-    footer: "Beauty begins with your choice.",
-  },
+ ar:{announcement:"مختارات الجمال الراقية · اكتشفي إصدار GLAMY الجديد",nav:["اكتشفي","المكياج","العناية بالبشرة","العطور"],account:"حسابي",bag:"حقيبتي",eyebrow:"BEAUTY, REFINED",title:"اختيارات تليق",accent:"بذوقكِ.",intro:"عالم من العناية والمكياج والعطور الراقية، مختار بعناية ليمنح كل تفصيلة مكانها.",shop:"اكتشفي المنتجات",note:"منتجات مختارة · تفاصيل تستحق الانتباه",categoriesTitle:"اكتشفي عالم GLAMY",categoriesSub:"ثلاثة عوالم، واختيارات لا تشبه إلا ذوقكِ.",featured:"اختيارات الموسم",featuredSub:"منتجات حقيقية بأسعار مرجعية من متاجر مصرية مفتوحة.",all:"كل المنتجات",add:"أضيفي للحقيبة",skincare:"العناية بالبشرة",makeup:"المكياج",fragrance:"العطور",offerEyebrow:"THE GLAMY YEAR-END EDIT",offerTitle:"عام من الجمال… ونهاية تستحق التألق",offerText:"خصم ترحيبي تجريبي 15% على مختارات الموسم، مع هدية عند الوصول إلى الحد الأدنى.",offerCode:"كود العرض التجريبي",offerCta:"اكتشفي العرض",offerFoot:"معاينة حملة · غير قابلة للاسترداد أو الاستخدام حالياً",demo:"منتج تجريبي",checked:"رُصد السعر",source:"عرض المصدر",priceNote:"أسعار مرجعية بالجنيه المصري · قد تتغير",sourceNote:"الصور والأسعار مرتبطة بصفحات المتاجر المرجعية. المنتجات تجريبية وليست مخزوناً للبيع من GLAMY.",footer:"الجمال يبدأ باختياركِ.",cartMessage:"هذه حقيبة عرض تجريبية. إتمام الشراء غير مفعّل بعد."},
+ en:{announcement:"A considered beauty edit · Discover the new GLAMY selection",nav:["Discover","Makeup","Skincare","Fragrance"],account:"Account",bag:"My bag",eyebrow:"BEAUTY, REFINED",title:"A considered edit,",accent:"made to be yours.",intro:"A world of skincare, makeup and fine fragrance, thoughtfully selected to give every detail its place.",shop:"Explore products",note:"Considered products · Details worth noticing",categoriesTitle:"Discover the GLAMY world",categoriesSub:"Three worlds, curated around your taste.",featured:"The seasonal edit",featuredSub:"Real products with reference prices from Egyptian online retailers.",all:"All products",add:"Add to bag",skincare:"Skincare",makeup:"Makeup",fragrance:"Fragrance",offerEyebrow:"THE GLAMY YEAR-END EDIT",offerTitle:"A year of beauty. A finale worth celebrating.",offerText:"A preview 15% welcome offer on selected edits, plus a gift at the qualifying spend.",offerCode:"PREVIEW CODE",offerCta:"Explore the offer",offerFoot:"Campaign preview · Not redeemable or active",demo:"Test product",checked:"Price checked",source:"View retailer",priceNote:"Reference EGP · Retailer prices may change",sourceNote:"Product photography and prices link to retailer reference pages. These are test listings, not GLAMY sellable stock.",footer:"Beauty begins with your choice.",cartMessage:"This is a preview bag. Checkout is not enabled yet."}
 };
-
-const products = [
-  { id: 1, name: "Radiance Serum", ar: "سيروم الإشراقة", brand: "THE ORDINARY", price: "EGP 690", category: "SKINCARE", tone: "rose", symbol: "01" },
-  { id: 2, name: "Soft Matte Lip", ar: "أحمر شفاه مات", brand: "HUDA BEAUTY", price: "EGP 850", category: "MAKEUP", tone: "sand", symbol: "02" },
-  { id: 3, name: "Daily Cloud Cream", ar: "كريم الترطيب اليومي", brand: "CERAVE", price: "EGP 520", category: "SKINCARE", tone: "cream", symbol: "03" },
-  { id: 4, name: "Velvet Bloom", ar: "عطر فيلفيت بلوم", brand: "GLAMY SELECT", price: "EGP 1,250", category: "FRAGRANCE", tone: "plum", symbol: "04" },
-];
-
-export default function App() {
-  const [language, setLanguage] = useState<Language>("ar");
-  const [bagCount, setBagCount] = useState(0);
-  const t = copy[language];
-  const isArabic = language === "ar";
-
-  return (
-    <main className={isArabic ? "app arabic" : "app english"} dir={isArabic ? "rtl" : "ltr"}>
-      <div className="announcement">{t.announcement}</div>
-      <header className="header">
-        <a className="wordmark" href="#" aria-label="GLAMY home">glamy<span>.</span></a>
-        <nav className="nav-links" aria-label="Main navigation">
-          {t.nav.map((item) => <a href="#discover" key={item}>{item}</a>)}
-        </nav>
-        <div className="header-actions">
-          <button className="language" onClick={() => setLanguage(isArabic ? "en" : "ar")}>{isArabic ? "EN" : "عربي"}</button>
-          <button className="account">{t.account}</button>
-          <button className="bag" onClick={() => document.getElementById("featured")?.scrollIntoView({ behavior: "smooth" })}>
-            {t.bag}<span className="bag-count">{bagCount}</span>
-          </button>
-        </div>
-      </header>
-
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow"><i />{t.eyebrow}</span>
-          <h1>{t.title}<br /><em>{t.accent}</em></h1>
-          <p>{t.intro}</p>
-          <div className="hero-actions">
-            <a className="primary-button" href="#discover">{t.shop}<span>↗</span></a>
-            <a className="text-link" href="#featured">{t.explore}<span>←</span></a>
-          </div>
-          <div className="hero-note"><span className="note-line" />{t.note}</div>
-        </div>
-        <div className="hero-art" aria-label="Abstract beauty editorial composition">
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-          <div className="art-disc" />
-          <div className="art-bottle"><div className="bottle-cap" /><div className="bottle-label">GLAMY<br /><small>SKIN RITUAL</small></div></div>
-          <div className="art-petal petal-one" />
-          <div className="art-petal petal-two" />
-          <div className="art-stamp">THE<br />BEAUTY<br />EDIT <b>✳</b></div>
-          <span className="art-index">01 — 04</span>
-        </div>
-      </section>
-
-      <section className="trust-strip">
-        <div><strong>01</strong><span>{t.vendors}</span></div>
-        <div><strong>02</strong><span>{t.delivery}</span></div>
-        <div><strong>03</strong><span>{t.support}</span></div>
-      </section>
-
-      <section className="section categories" id="discover">
-        <div className="section-heading">
-          <div><span className="eyebrow">THE GLAMY WORLD</span><h2>{t.categoriesTitle}</h2><p>{t.categoriesSub}</p></div>
-          <span className="section-mark">G / 01</span>
-        </div>
-        <div className="category-grid">
-          {t.categories.map((category, index) => (
-            <a className={`category-card category-${index + 1}`} href="#featured" key={category}>
-              <span className="category-number">0{index + 1}</span><span className="category-name">{category}</span><span className="category-arrow">↗</span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section className="section featured" id="featured">
-        <div className="section-heading">
-          <div><span className="eyebrow">CURATED FOR YOU</span><h2>{t.featured}</h2><p>{t.featuredSub}</p></div>
-          <a className="text-link" href="#discover">{t.viewAll}<span>←</span></a>
-        </div>
-        <div className="product-grid">
-          {products.map((product) => (
-            <article className="product-card" key={product.id}>
-              <div className={`product-art product-${product.tone}`}><span>{product.symbol}</span><div className="product-object"><i /></div><small>{product.category}</small></div>
-              <div className="product-meta"><span>{product.brand}</span><span>{product.price}</span></div>
-              <h3>{isArabic ? product.ar : product.name}</h3>
-              <button className="add-button" onClick={() => setBagCount((count) => count + 1)}>{t.add}<span>＋</span></button>
-            </article>
-          ))}
-        </div>
-        <p className="demo-note">Demo catalogue · Sample products and prices only</p>
-      </section>
-
-      <footer className="footer"><a className="wordmark" href="#">glamy<span>.</span></a><p>{t.footer}</p><span>© GLAMY 2026</span></footer>
-    </main>
-  );
+const categories:ProductCategory[]=["skincare","makeup","fragrance"];
+const money=(v:number)=>new Intl.NumberFormat("en-EG",{maximumFractionDigits:0}).format(v);
+function fromApi(item:any):Product|null{
+ if(!item?.id||!item.image_url||!item.price_minor)return null;
+ const c=String(item.category_en??"").toLowerCase();
+ return {id:String(item.id),brand:String(item.brand??"GLAMY Select"),nameEn:String(item.name_en??"Beauty product"),nameAr:String(item.name_ar??item.name_en??"منتج تجميلي"),category:c.includes("skin")?"skincare":c.includes("fragrance")?"fragrance":"makeup",size:"",price:Number(item.price_minor)/100,image:String(item.image_url),sourceUrl:String(item.source_url??"#"),sourceName:"GLAMY catalogue",checkedAt:String(item.price_checked_at??""),isDemo:true};
+}
+export default function App(){
+ const [language,setLanguage]=useState<Language>("ar"),[bagCount,setBagCount]=useState(0),[activeCategory,setActiveCategory]=useState<ProductCategory|"all">("all"),[products,setProducts]=useState<Product[]>(demoProducts),[bagOpen,setBagOpen]=useState(false),[notice,setNotice]=useState("");
+ const t=copy[language],isArabic=language==="ar";
+ useEffect(()=>{let alive=true;fetch("/api/products").then(r=>r.ok?r.json():Promise.reject()).then(data=>{const rows=Array.isArray(data.products)?data.products.map(fromApi).filter(Boolean) as Product[]:[];if(alive&&rows.length)setProducts(rows);}).catch(()=>{if(alive)setProducts(demoProducts);});return()=>{alive=false;};},[]);
+ const visible=useMemo(()=>activeCategory==="all"?products:products.filter(p=>p.category===activeCategory),[activeCategory,products]);
+ const labels:Record<ProductCategory,string>={skincare:t.skincare,makeup:t.makeup,fragrance:t.fragrance};
+ const add=(p:Product)=>{setBagCount(n=>n+1);setNotice((isArabic?p.nameAr:p.nameEn)+(isArabic?" أُضيف إلى حقيبة العرض":" added to preview bag"));window.setTimeout(()=>setNotice(""),2500);};
+ return <main className={isArabic?"app arabic":"app english"} dir={isArabic?"rtl":"ltr"}>
+  <div className="announcement">{t.announcement}</div>
+  <header className="header"><a className="wordmark" href="#" aria-label="GLAMY home">glamy<span>.</span></a><nav className="nav-links" aria-label="Main navigation">{t.nav.map((n,i)=><a href={i===0?"#discover":"#featured"} key={n}>{n}</a>)}</nav><div className="header-actions"><button className="language" onClick={()=>setLanguage(isArabic?"en":"ar")}>{isArabic?"EN":"عربي"}</button><button className="account" onClick={()=>setNotice(t.cartMessage)}>{t.account}</button><button className="bag" onClick={()=>setBagOpen(v=>!v)}>{t.bag}<span className="bag-count">{bagCount}</span></button></div></header>
+  <section className="hero"><div className="hero-copy"><span className="eyebrow"><i/>{t.eyebrow}</span><h1>{t.title}<br/><em>{t.accent}</em></h1><p>{t.intro}</p><div className="hero-actions"><a className="primary-button" href="#featured">{t.shop}<span>↗</span></a><a className="text-link" href="#discover">{t.categoriesTitle}<span>←</span></a></div><div className="hero-note"><span className="note-line"/>{t.note}</div></div><div className="hero-art hero-product-stage"><div className="hero-stage-glow"/><img className="hero-product hero-product-one" src={demoProducts[7].image} alt="Valentino Donna Born In Roma fragrance"/><img className="hero-product hero-product-two" src={demoProducts[4].image} alt="Clarins Lip Comfort Oil"/><img className="hero-product hero-product-three" src={demoProducts[0].image} alt="CeraVe Foaming Cleanser"/><span className="hero-stage-label">THE BEAUTY EDIT · 2026</span></div></section>
+  <section className="trust-strip"><div><strong>01</strong><span>{isArabic?"منتجات من متاجر مصرية":"Egyptian retail references"}</span></div><div><strong>02</strong><span>{isArabic?"صور منتجات فعلية":"Real product photography"}</span></div><div><strong>03</strong><span>{isArabic?"أسعار مرجعية واضحة":"Transparent price references"}</span></div></section>
+  <section className="section categories" id="discover"><div className="section-heading"><div><span className="eyebrow">THE GLAMY WORLD</span><h2>{t.categoriesTitle}</h2><p>{t.categoriesSub}</p></div><span className="section-mark">G / 01</span></div><div className="category-grid category-grid-three">{categories.map((key,i)=><button className={"category-card category-"+(i+1)} key={key} onClick={()=>{setActiveCategory(key);document.getElementById("featured")?.scrollIntoView({behavior:"smooth"});}}><span className="category-number">0{i+1}</span><span className="category-name">{labels[key]}</span><span className="category-arrow">↗</span></button>)}</div></section>
+  <section className="year-end-promo"><div className="promo-copy"><span className="promo-eyebrow">{t.offerEyebrow}</span><h2>{t.offerTitle}</h2><p>{t.offerText}</p><div className="promo-code"><span>{t.offerCode}</span><strong>{campaignPreview.code}</strong></div><a href="#featured" className="promo-link">{t.offerCta}<span>↗</span></a><small>{t.offerFoot}</small></div><div className="promo-side"><span>15</span><small>%</small><i>GLAMY<br/>YEAR END</i></div></section>
+  <section className="section featured" id="featured"><div className="section-heading"><div><span className="eyebrow">CURATED FOR YOU</span><h2>{t.featured}</h2><p>{t.featuredSub}</p></div><span className="section-mark">{String(visible.length).padStart(2,"0")} / EDIT</span></div>
+   <div className="catalogue-toolbar"><div className="filter-pills"><button className={activeCategory==="all"?"filter-pill active":"filter-pill"} onClick={()=>setActiveCategory("all")}>{t.all}</button>{categories.map(key=><button key={key} className={activeCategory===key?"filter-pill active":"filter-pill"} onClick={()=>setActiveCategory(key)}>{labels[key]}</button>)}</div><span className="catalogue-count">{visible.length} {isArabic?"منتجاً مختاراً":"curated products"}</span></div>
+   <div className="product-grid real-product-grid">{visible.map(p=><article className="product-card real-product-card" key={p.id}><a className="real-product-image" href={p.sourceUrl} target="_blank" rel="noreferrer" aria-label={p.nameEn+" retailer listing"}><img src={p.image} alt={p.brand+" "+p.nameEn} loading="lazy"/><span className="product-demo-label">{t.demo}</span>{p.tag&&<span className="product-editorial-tag">{p.tag==="Bestseller"?(isArabic?"الأكثر طلباً":"Bestseller"):p.tag==="Premium pick"?(isArabic?"اختيار فاخر":"Premium pick"):(isArabic?"اختيار جديد":"New edit")}</span>}</a><div className="product-meta"><span>{p.brand}</span><span>{p.size}</span></div><h3>{isArabic?p.nameAr:p.nameEn}</h3><div className="product-price-row"><strong>{money(p.price)} <small>EGP</small></strong><span>{t.checked}: {p.checkedAt||"—"}</span></div><div className="product-actions"><button className="add-button" onClick={()=>add(p)}>{t.add}<span>＋</span></button><a className="source-link" href={p.sourceUrl} target="_blank" rel="noreferrer">{t.source} ↗</a></div><p className="product-source-caption">{p.sourceName} · {t.priceNote}</p></article>)}</div><p className="demo-note">{t.sourceNote}</p>
+  </section>
+  {bagOpen&&<aside className="preview-bag" role="status"><button onClick={()=>setBagOpen(false)} aria-label="Close bag">×</button><strong>{t.bag} · {bagCount}</strong><p>{t.cartMessage}</p></aside>}{notice&&<div className="toast-notice" role="status">{notice}</div>}
+  <footer className="footer"><a className="wordmark" href="#">glamy<span>.</span></a><p>{t.footer}</p><span>© GLAMY 2026</span></footer>
+ </main>;
 }
