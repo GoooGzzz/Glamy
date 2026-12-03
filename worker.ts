@@ -10,7 +10,7 @@ const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const PBKDF2_ITERATIONS = 310_000;
 const encoder = new TextEncoder();
 function json(data: unknown, status = 200, headers: HeadersInit = {}): Response {
-  return Response.json(data, { status, headers });
+  return Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
@@ -106,6 +106,7 @@ async function auth(request: Request, env: Env): Promise<Response> {
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
     const email = body.email?.trim().toLowerCase() ?? "";
     const password = body.password ?? "";
+    if (password.length > 128) return json({ error: "Email or password is incorrect" }, 401);
     const user = await env.DB.prepare("SELECT id, password_hash, status FROM users WHERE email = ?").bind(email)
       .first<{ id: string; password_hash: string | null; status: string }>();
     const valid = !!user?.password_hash && user.status === "active" && await verifyPassword(password, user.password_hash);
