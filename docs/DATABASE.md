@@ -36,7 +36,7 @@ erDiagram
 | Marketplace | `vendors` | Vendor profile, unique slug, approval status and commission basis points |
 | Marketplace | `vendor_members` | User membership and vendor-scoped role |
 | Catalogue | `categories` | Bilingual category hierarchy |
-| Catalogue | `products` | Vendor-owned bilingual product listing, price and moderation status |
+| Catalogue | `products` | Vendor-owned bilingual product listing, price, moderation status, product image/source references, price-check date and demo-only flag |
 | Catalogue | `product_variants` | SKU and bilingual option values |
 | Inventory | `inventory` | Per-variant stock, reservations and reorder level |
 | Commerce | `orders` | Customer/order contact snapshot, totals, payment method/status and order status |
@@ -69,6 +69,6 @@ Never trust a vendor ID or role supplied only by the browser.
 ## Migration history
 
 - `0001_marketplace_core.sql`: core marketplace, catalogue, stock, orders, fulfilment, payment-event and audit tables.
-- `0002_identity_auth.sql`: platform role, sessions and authentication rate-limit tables.
+- `0002_identity_auth.sql`: platform role, sessions and authentication rate-limit tables.\n- `0003_customer_commerce.sql`: persistent customer carts and customer order lookup index.\n- `0004_demo_catalogue.sql`: product image/source metadata and 13 clearly marked, non-purchasable retail reference products.
 
 Apply migrations in numeric order to a provisioned D1 database. Review schema changes and migration rollback implications before applying them to a shared or production environment.
