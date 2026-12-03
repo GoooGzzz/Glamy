@@ -44,3 +44,22 @@
 .footer-social>small{display:block;max-width:330px;margin-top:15px;color:#bba99d;font-size:9px;line-height:1.8}
 .footer-bottom{grid-column:1/-1;border-top:1px solid #ffffff20;padding-top:16px;margin-top:12px;display:flex;justify-content:space-between;gap:15px;color:#bba99d;font:8px "Manrope",sans-serif;letter-spacing:.14em}
 @media(max-width:620px){.footer{padding:35px 7% 18px;grid-template-columns:1fr;gap:24px}.footer-social{justify-self:start}.footer-bottom{margin-top:3px}.social-icon-face{width:44px;height:44px}}
+
+/* Product quick-view: editorial VIP detail panel */
+.product-title-button{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer}
+.product-title-button:hover{color:#9a6564}
+.detail-button{border:1px solid #cdbdb1;background:transparent;color:#625149;padding:11px 12px;font:inherit;font-size:10px;cursor:pointer;transition:.2s}
+.detail-button:hover{background:#e6d5ca;border-color:#a77b70}
+.detail-backdrop{position:fixed;inset:0;z-index:30;background:#211915b8;backdrop-filter:blur(9px);display:grid;place-items:center;padding:22px}
+.product-detail-modal{width:min(850px,100%);min-height:420px;display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(135deg,#fbf8f4,#eee4db);border:1px solid #fff9;box-shadow:0 30px 100px #120c0a80;position:relative;overflow:hidden}
+.detail-close{position:absolute;z-index:2;top:13px;right:15px;width:37px;height:37px;border:1px solid #cdbdb1;border-radius:50%;background:#fbf7f2;color:#4a3932;font-size:22px;cursor:pointer}
+.detail-image{min-height:420px;background:radial-gradient(ellipse at center,#fffaf5 0,#e8d9cf 68%,#d8c4b7 100%);display:grid;place-items:center;position:relative;padding:35px}
+.detail-image img{width:100%;height:350px;object-fit:contain;filter:drop-shadow(18px 22px 22px #4b30252c)}
+.detail-image>span{position:absolute;bottom:18px;left:20px;font-size:9px;letter-spacing:.16em;color:#8b7468;text-transform:uppercase}
+.detail-copy{padding:58px 42px 40px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.detail-copy h2{font-size:clamp(25px,3vw,36px);line-height:1.35;font-weight:500;color:#382b26;margin:18px 0 8px}
+.detail-size{font-size:11px;color:#88796f;margin:0 0 18px}
+.detail-price{font:600 25px "Manrope",sans-serif;color:#49352e}.detail-price small{font-size:10px}
+.detail-copy>p:not(.detail-size){font-size:12px;line-height:2;color:#84766c;margin:18px 0 25px}
+.detail-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+@media(max-width:650px){.product-detail-modal{grid-template-columns:1fr;max-height:90vh;overflow:auto}.detail-image{min-height:260px;padding:20px}.detail-image img{height:220px}.detail-copy{padding:28px 25px 30px}.detail-close{position:fixed;top:5vh;right:7vw}}
