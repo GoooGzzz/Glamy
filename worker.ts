@@ -1,9 +1,13 @@
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
   run(): Promise<unknown>;
 }
-interface D1Database { prepare(query: string): D1PreparedStatement; }
+interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<T[]>;
+}
 interface Env { ASSETS: { fetch(request: Request): Promise<Response> }; DB: D1Database; }
 
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
@@ -131,11 +135,136 @@ async function auth(request: Request, env: Env): Promise<Response> {
   }
   return json({ error: "Not found" }, 404);
 }
+
+type SessionUser = { id: string; email: string; phone: string | null; full_name: string; platform_role: string };
+async function sessionUser(request: Request, db: D1Database): Promise<SessionUser | null> {
+  const token = cookieValue(request, "glamy_session");
+  if (!token) return null;
+  return db.prepare(`SELECT u.id, u.email, u.phone, u.full_name, u.platform_role
+    FROM auth_sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.token_hash = ? AND s.expires_at > CURRENT_TIMESTAMP AND u.status = 'active'`)
+    .bind(await sha256(token)).first<SessionUser>();
+}
+async function commerce(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  if (request.method === "GET" && url.pathname === "/api/products") {
+    const category = url.searchParams.get("category");
+    const search = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
+    const rows = await env.DB.prepare(`SELECT p.id, p.slug, p.name_en, p.name_ar, p.brand,
+      p.description_en, p.description_ar, p.price_minor, p.currency, p.category_id,
+      c.name_en AS category_en, c.name_ar AS category_ar, v.display_name AS vendor_name
+      FROM products p JOIN vendors v ON v.id = p.vendor_id
+      LEFT JOIN categories c ON c.id = p.category_id
+      WHERE p.status = 'active' AND v.status = 'approved'
+      AND (? IS NULL OR p.category_id = ?)
+      AND (? = '' OR p.name_en LIKE ? OR p.name_ar LIKE ? OR p.brand LIKE ?)
+      ORDER BY p.created_at DESC LIMIT 60`)
+      .bind(category, category, search, `%${search}%`, `%${search}%`, `%${search}%`).all();
+    return json({ products: rows.results });
+  }
+  if (url.pathname === "/api/cart" && request.method === "GET") {
+    const user = await sessionUser(request, env.DB);
+    if (!user) return json({ error: "Authentication required" }, 401);
+    const rows = await env.DB.prepare(`SELECT ci.product_id, ci.quantity, p.name_en, p.name_ar,
+      p.brand, p.price_minor, p.currency, p.slug, v.display_name AS vendor_name
+      FROM customer_cart_items ci
+      JOIN customer_carts cc ON cc.id = ci.cart_id
+      JOIN products p ON p.id = ci.product_id
+      JOIN vendors v ON v.id = p.vendor_id
+      WHERE cc.customer_id = ? AND p.status = 'active' AND v.status = 'approved'`)
+      .bind(user.id).all();
+    return json({ items: rows.results });
+  }
+  if (url.pathname === "/api/cart/items" && request.method === "PUT") {
+    if (!sameOrigin(request)) return json({ error: "Invalid request origin" }, 403);
+    const user = await sessionUser(request, env.DB);
+    if (!user) return json({ error: "Authentication required" }, 401);
+    let body: { productId?: string; quantity?: number };
+    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+    const productId = body.productId?.trim() ?? "";
+    const quantity = body.quantity;
+    if (!productId || !Number.isInteger(quantity) || (quantity as number) < 0 || (quantity as number) > 99)
+      return json({ error: "Provide a productId and quantity from 0 to 99" }, 400);
+    const product = await env.DB.prepare(`SELECT p.id FROM products p JOIN vendors v ON v.id = p.vendor_id
+      WHERE p.id = ? AND p.status = 'active' AND v.status = 'approved'`).bind(productId).first();
+    if (!product) return json({ error: "Product is unavailable" }, 404);
+    const cartId = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO customer_carts (id, customer_id) VALUES (?, ?) ON CONFLICT(customer_id) DO NOTHING")
+      .bind(cartId, user.id).run();
+    const cart = await env.DB.prepare("SELECT id FROM customer_carts WHERE customer_id = ?").bind(user.id).first<{ id: string }>();
+    if (!cart) return json({ error: "Could not open cart" }, 500);
+    if (quantity === 0) {
+      await env.DB.prepare("DELETE FROM customer_cart_items WHERE cart_id = ? AND product_id = ?").bind(cart.id, productId).run();
+    } else {
+      await env.DB.prepare(`INSERT INTO customer_cart_items (id, cart_id, product_id, quantity)
+        VALUES (?, ?, ?, ?) ON CONFLICT(cart_id, product_id) DO UPDATE SET
+        quantity = excluded.quantity, updated_at = CURRENT_TIMESTAMP`)
+        .bind(crypto.randomUUID(), cart.id, productId, quantity).run();
+    }
+    return json({ ok: true });
+  }
+  if (url.pathname === "/api/orders" && request.method === "POST") {
+    if (!sameOrigin(request)) return json({ error: "Invalid request origin" }, 403);
+    const user = await sessionUser(request, env.DB);
+    if (!user) return json({ error: "Authentication required" }, 401);
+    let body: { customerName?: string; customerPhone?: string; address?: Record<string, unknown>; paymentMethod?: string };
+    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+    const customerName = body.customerName?.trim() ?? user.full_name;
+    const customerPhone = body.customerPhone?.trim() ?? user.phone ?? "";
+    const address = body.address;
+    const paymentMethod = body.paymentMethod ?? "cod";
+    if (customerName.length < 2 || customerName.length > 100 || !/^\\+?[0-9\\s()-]{7,20}$/.test(customerPhone))
+      return json({ error: "A valid customer name and phone number are required" }, 400);
+    if (!address || typeof address !== "object" || Array.isArray(address) ||
+      !["street", "city", "governorate"].every((key) => typeof address[key] === "string" && String(address[key]).trim().length > 0))
+      return json({ error: "Address must include street, city and governorate" }, 400);
+    if (!["cod", "wallet", "instapay"].includes(paymentMethod))
+      return json({ error: "Unsupported payment method" }, 400);
+    const cart = await env.DB.prepare(`SELECT ci.product_id, ci.quantity, p.vendor_id, p.name_en,
+      p.price_minor, p.currency FROM customer_cart_items ci
+      JOIN customer_carts cc ON cc.id = ci.cart_id
+      JOIN products p ON p.id = ci.product_id
+      JOIN vendors v ON v.id = p.vendor_id
+      WHERE cc.customer_id = ? AND p.status = 'active' AND v.status = 'approved'`)
+      .bind(user.id).all<{ product_id: string; quantity: number; vendor_id: string; name_en: string; price_minor: number; currency: string }>();
+    if (!cart.results.length) return json({ error: "Your cart is empty or contains unavailable products" }, 400);
+    if (cart.results.length !== (await env.DB.prepare("SELECT COUNT(*) AS count FROM customer_cart_items ci JOIN customer_carts cc ON cc.id = ci.cart_id WHERE cc.customer_id = ?").bind(user.id).first<{count:number}>())?.count)
+      return json({ error: "Your cart contains unavailable products. Review it before checkout." }, 409);
+    const currency = cart.results[0].currency;
+    if (cart.results.some((item) => item.currency !== currency)) return json({ error: "Mixed currencies are not supported in one order" }, 409);
+    const subtotal = cart.results.reduce((sum, item) => sum + item.price_minor * item.quantity, 0);
+    const orderId = crypto.randomUUID();
+    const orderNumber = `GLM-${new Date().toISOString().slice(0,10).replace(/-/g,"")}-${crypto.randomUUID().slice(0,8).toUpperCase()}`;
+    const statements = [
+      env.DB.prepare(`INSERT INTO orders (id, order_number, customer_id, customer_name, customer_phone,
+        address_json, currency, subtotal_minor, total_minor, payment_method, payment_status, order_status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'placed')`)
+        .bind(orderId, orderNumber, user.id, customerName, customerPhone, JSON.stringify(address), currency, subtotal, subtotal, paymentMethod),
+      ...cart.results.map((item) => env.DB.prepare(`INSERT INTO order_items
+        (id, order_id, vendor_id, product_id, product_name_snapshot, unit_price_minor, quantity)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(crypto.randomUUID(), orderId, item.vendor_id, item.product_id, item.name_en, item.price_minor, item.quantity)),
+      env.DB.prepare("DELETE FROM customer_cart_items WHERE cart_id = (SELECT id FROM customer_carts WHERE customer_id = ?)").bind(user.id)
+    ];
+    await env.DB.batch(statements);
+    return json({ ok: true, order: { id: orderId, orderNumber, subtotalMinor: subtotal, currency, paymentMethod, status: "placed" } }, 201);
+  }
+  if (url.pathname === "/api/orders" && request.method === "GET") {
+    const user = await sessionUser(request, env.DB);
+    if (!user) return json({ error: "Authentication required" }, 401);
+    const rows = await env.DB.prepare(`SELECT id, order_number, currency, subtotal_minor, total_minor,
+      payment_method, payment_status, order_status, created_at FROM orders
+      WHERE customer_id = ? ORDER BY created_at DESC LIMIT 50`).bind(user.id).all();
+    return json({ orders: rows.results });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === "/api/health") return json({ ok: true, service: "glamy-api", environment: "cloudflare-workers", timestamp: new Date().toISOString() });
     if (path.startsWith("/api/auth/")) return auth(request, env);
+    if (path === "/api/products" || path === "/api/cart" || path === "/api/cart/items" || path === "/api/orders") return commerce(request, env);
     if (path.startsWith("/api/")) return json({ error: "Not found" }, 404);
     return env.ASSETS.fetch(request);
   },
