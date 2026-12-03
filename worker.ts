@@ -151,7 +151,7 @@ async function commerce(request: Request, env: Env): Promise<Response> {
     const category = url.searchParams.get("category");
     const search = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
     const rows = await env.DB.prepare(`SELECT p.id, p.slug, p.name_en, p.name_ar, p.brand,
-      p.description_en, p.description_ar, p.price_minor, p.currency, p.category_id,
+      p.description_en, p.description_ar, p.price_minor, p.currency, p.category_id, p.image_url, p.source_url, p.price_checked_at, p.is_demo,
       c.name_en AS category_en, c.name_ar AS category_ar, v.display_name AS vendor_name
       FROM products p JOIN vendors v ON v.id = p.vendor_id
       LEFT JOIN categories c ON c.id = p.category_id
@@ -221,13 +221,14 @@ async function commerce(request: Request, env: Env): Promise<Response> {
     if (!["cod", "wallet", "instapay"].includes(paymentMethod))
       return json({ error: "Unsupported payment method" }, 400);
     const cart = await env.DB.prepare(`SELECT ci.product_id, ci.quantity, p.vendor_id, p.name_en,
-      p.price_minor, p.currency FROM customer_cart_items ci
+      p.price_minor, p.currency, p.is_demo FROM customer_cart_items ci
       JOIN customer_carts cc ON cc.id = ci.cart_id
       JOIN products p ON p.id = ci.product_id
       JOIN vendors v ON v.id = p.vendor_id
       WHERE cc.customer_id = ? AND p.status = 'active' AND v.status = 'approved'`)
-      .bind(user.id).all<{ product_id: string; quantity: number; vendor_id: string; name_en: string; price_minor: number; currency: string }>();
+      .bind(user.id).all<{ product_id: string; quantity: number; vendor_id: string; name_en: string; price_minor: number; currency: string; is_demo: number }>();
     if (!cart.results.length) return json({ error: "Your cart is empty or contains unavailable products" }, 400);
+    if (cart.results.some((item) => item.is_demo === 1)) return json({ error: "This is a GLAMY catalogue preview. Demo products cannot be purchased." }, 409);
     if (cart.results.length !== (await env.DB.prepare("SELECT COUNT(*) AS count FROM customer_cart_items ci JOIN customer_carts cc ON cc.id = ci.cart_id WHERE cc.customer_id = ?").bind(user.id).first<{count:number}>())?.count)
       return json({ error: "Your cart contains unavailable products. Review it before checkout." }, 409);
     const currency = cart.results[0].currency;
