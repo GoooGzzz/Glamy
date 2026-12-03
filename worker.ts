@@ -213,7 +213,7 @@ async function commerce(request: Request, env: Env): Promise<Response> {
     const customerPhone = body.customerPhone?.trim() ?? user.phone ?? "";
     const address = body.address;
     const paymentMethod = body.paymentMethod ?? "cod";
-    if (customerName.length < 2 || customerName.length > 100 || !/^\\+?[0-9\\s()-]{7,20}$/.test(customerPhone))
+    if (customerName.length < 2 || customerName.length > 100 || !/^\+?[0-9\s()-]{7,20}$/.test(customerPhone))
       return json({ error: "A valid customer name and phone number are required" }, 400);
     if (!address || typeof address !== "object" || Array.isArray(address) ||
       !["street", "city", "governorate"].every((key) => typeof address[key] === "string" && String(address[key]).trim().length > 0))
