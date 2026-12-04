@@ -222,7 +222,8 @@ async function adminSection(request: Request, env: Env): Promise<Response> {
 }
 
 async function adminApi(request: Request, env: Env): Promise<Response> {
-  if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);\n  if (new URL(request.url).pathname === "/api/admin/section" && request.method === "GET") return adminSection(request, env);
+  if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);
+  if (new URL(request.url).pathname === "/api/admin/section" && request.method === "GET") return adminSection(request, env);
   if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
   const user = await sessionUser(request, env.DB);
   if (!user) return json({ error: "Authentication required" }, 401);
