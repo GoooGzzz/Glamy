@@ -106,7 +106,7 @@ async function auth(request: Request, env: Env): Promise<Response> {
   }
   if (path === "/api/auth/login" && request.method === "POST") {
     if (await rateLimited(request, env.DB)) return json({ error: "Too many attempts. Try again later." }, 429);
-    let body: { email?: string; password?: string };
+    let body: { email?: string; identifier?: string; password?: string };
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
     const email = body.email?.trim().toLowerCase() ?? "";
     const password = body.password ?? "";
@@ -145,6 +145,27 @@ async function sessionUser(request: Request, db: D1Database): Promise<SessionUse
     WHERE s.token_hash = ? AND s.expires_at > CURRENT_TIMESTAMP AND u.status = 'active'`)
     .bind(await sha256(token)).first<SessionUser>();
 }
+async function adminApi(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
+  const user = await sessionUser(request, env.DB);
+  if (!user) return json({ error: "Authentication required" }, 401);
+  if (user.platform_role !== "admin") return json({ error: "Administrator access required" }, 403);
+  const [customers, vendors, pendingVendors, products, pendingProducts, orders, pendingOrders, appointments, pendingAppointments, recentOrders, recentVendors] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE platform_role = 'customer' AND status = 'active'").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM vendors WHERE status = 'approved'").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM vendors WHERE status = 'pending'").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM products WHERE status = 'active'").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM products WHERE status = 'pending_review'").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM orders").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM orders WHERE order_status IN ('placed','confirmed','processing')").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM salon_appointment_requests").first<{count:number}>(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM salon_appointment_requests WHERE appointment_status = 'requested'").first<{count:number}>(),
+    env.DB.prepare("SELECT order_number, customer_name, total_minor, order_status, payment_status, created_at FROM orders ORDER BY created_at DESC LIMIT 8").all(),
+    env.DB.prepare("SELECT display_name, status, created_at FROM vendors ORDER BY created_at DESC LIMIT 6").all()
+  ]);
+  return json({ counts: { customers: customers?.count ?? 0, vendors: vendors?.count ?? 0, pendingVendors: pendingVendors?.count ?? 0, products: products?.count ?? 0, pendingProducts: pendingProducts?.count ?? 0, orders: orders?.count ?? 0, pendingOrders: pendingOrders?.count ?? 0, appointments: appointments?.count ?? 0, pendingAppointments: pendingAppointments?.count ?? 0 }, recentOrders: recentOrders.results, recentVendors: recentVendors.results });
+}
+
 async function commerce(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/api/products") {
@@ -321,7 +342,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === "/api/health") return json({ ok: true, service: "glamy-api", environment: "cloudflare-workers", timestamp: new Date().toISOString() });
-    if (path.startsWith("/api/auth/")) return auth(request, env);
+    if (path.startsWith("/api/auth/")) return auth(request, env);\n    if (path.startsWith("/api/admin/")) return adminApi(request, env);
     if (path === "/api/salon-appointments") return salonAppointments(request, env);
     if (path === "/api/products" || path === "/api/cart" || path === "/api/cart/items" || path === "/api/orders") return commerce(request, env);
     if (path.startsWith("/api/")) return json({ error: "Not found" }, 404);
