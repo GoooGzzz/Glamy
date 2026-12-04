@@ -369,7 +369,8 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === "/api/health") return json({ ok: true, service: "glamy-api", environment: "cloudflare-workers", timestamp: new Date().toISOString() });
-    if (path.startsWith("/api/auth/")) return auth(request, env);\n    if (path.startsWith("/api/admin/")) return adminApi(request, env);
+    if (path.startsWith("/api/auth/")) return auth(request, env);
+    if (path.startsWith("/api/admin/")) return adminApi(request, env);
     if (path === "/api/salon-appointments") return salonAppointments(request, env);
     if (path === "/api/products" || path === "/api/cart" || path === "/api/cart/items" || path === "/api/orders") return commerce(request, env);
     if (path.startsWith("/api/")) return json({ error: "Not found" }, 404);
