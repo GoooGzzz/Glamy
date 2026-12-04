@@ -71,3 +71,21 @@ test("salon appointment history requires a customer session", async () => {
   const response = await worker.fetch(new Request("https://glamy.test/api/salon-appointments"), env);
   assert.equal(response.status, 401);
 });
+
+test("admin actions require an authenticated administrator", async () => {
+  const response = await worker.fetch(new Request("https://glamy.test/api/admin/action", {
+    method: "POST",
+    headers: { Origin: "https://glamy.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ entity: "orders", id: "order-1", status: "confirmed" }),
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("admin actions reject cross-origin requests before session lookup", async () => {
+  const response = await worker.fetch(new Request("https://glamy.test/api/admin/action", {
+    method: "POST",
+    headers: { Origin: "https://attacker.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ entity: "vendors", id: "vendor-1", status: "approved" }),
+  }), env);
+  assert.equal(response.status, 403);
+});
