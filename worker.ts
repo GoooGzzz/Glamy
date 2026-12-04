@@ -8,7 +8,7 @@ interface D1Database {
   prepare(query: string): D1PreparedStatement;
   batch<T = unknown>(statements: D1PreparedStatement[]): Promise<T[]>;
 }
-interface Env { ASSETS: { fetch(request: Request): Promise<Response> }; DB: D1Database; }
+interface Env { ASSETS: { fetch(request: Request): Promise<Response> }; DB: D1Database; ADMIN_BOOTSTRAP_TOKEN?: string; }
 
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const PBKDF2_ITERATIONS = 310_000;
@@ -145,8 +145,34 @@ async function sessionUser(request: Request, db: D1Database): Promise<SessionUse
     WHERE s.token_hash = ? AND s.expires_at > CURRENT_TIMESTAMP AND u.status = 'active'`)
     .bind(await sha256(token)).first<SessionUser>();
 }
+async function bootstrapAdmin(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const configuredToken = env.ADMIN_BOOTSTRAP_TOKEN ?? "";
+  const suppliedToken = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  if (configuredToken.length < 32 || suppliedToken !== configuredToken) return json({ error: "Not found" }, 404);
+  if (!sameOrigin(request)) return json({ error: "Invalid request origin" }, 403);
+  const existing = await env.DB.prepare("SELECT id FROM users WHERE platform_role = 'admin' LIMIT 1").first();
+  if (existing) return json({ error: "Administrator already provisioned" }, 409);
+  let body: { username?: string; fullName?: string; email?: string; password?: string };
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+  const username = body.username?.trim() ?? "";
+  const fullName = body.fullName?.trim() ?? "";
+  const email = body.email?.trim().toLowerCase() || null;
+  const password = body.password ?? "";
+  if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username) || fullName.length < 2 || fullName.length > 100 ||
+      (email && (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254)) ||
+      password.length < 16 || password.length > 128)
+    return json({ error: "Provide a valid username, name, optional email and a 16–128 character password" }, 400);
+  const duplicate = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) OR (? IS NOT NULL AND lower(email) = ?)").bind(username, email, email).first();
+  if (duplicate) return json({ error: "Username or email already exists" }, 409);
+  const id = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO users (id, email, full_name, password_hash, status, platform_role, username) VALUES (?, ?, ?, ?, 'active', 'admin', ?)")
+    .bind(id, email, fullName, await passwordHash(password), username).run();
+  return createSession(id, env.DB);
+}
+
 async function adminApi(request: Request, env: Env): Promise<Response> {
-  if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
+  if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);\n  if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
   const user = await sessionUser(request, env.DB);
   if (!user) return json({ error: "Authentication required" }, 401);
   if (user.platform_role !== "admin") return json({ error: "Administrator access required" }, 403);
