@@ -177,14 +177,14 @@ async function adminSection(request: Request, env: Env): Promise<Response> {
   if (user.platform_role !== "admin") return json({ error: "Administrator access required" }, 403);
   const section = new URL(request.url).searchParams.get("section") ?? "overview";
   const queries: Record<string, string> = {
-    orders: "SELECT order_number AS reference, customer_name AS name, customer_phone AS contact, total_minor AS amount_minor, payment_method, payment_status, order_status AS status, created_at FROM orders ORDER BY created_at DESC LIMIT 100",
-    vendors: "SELECT display_name AS name, slug, contact_email AS email, contact_phone AS phone, commission_bps, status, created_at FROM vendors ORDER BY created_at DESC LIMIT 100",
-    catalogue: "SELECT p.name_en AS name, p.name_ar AS name_ar, p.brand, p.price_minor AS amount_minor, p.currency, p.status, v.display_name AS vendor, p.created_at FROM products p JOIN vendors v ON v.id=p.vendor_id ORDER BY p.created_at DESC LIMIT 100",
+    orders: "SELECT id, order_number AS reference, customer_name AS name, customer_phone AS contact, total_minor AS amount_minor, payment_method, payment_status, order_status AS status, created_at FROM orders ORDER BY created_at DESC LIMIT 100",
+    vendors: "SELECT id, display_name AS name, slug, contact_email AS email, contact_phone AS phone, commission_bps, status, created_at FROM vendors ORDER BY created_at DESC LIMIT 100",
+    catalogue: "SELECT p.id, p.name_en AS name, p.name_ar AS name_ar, p.brand, p.price_minor AS amount_minor, p.currency, p.status, v.display_name AS vendor, p.created_at FROM products p JOIN vendors v ON v.id=p.vendor_id ORDER BY p.created_at DESC LIMIT 100",
     customers: "SELECT full_name AS name, email, phone, status, created_at FROM users WHERE platform_role='customer' ORDER BY created_at DESC LIMIT 100",
-    appointments: "SELECT reference, salon_name AS salon, service_id AS service, appointment_date AS date, appointment_time AS time, price_minor AS amount_minor, deposit_status, appointment_status AS status, created_at FROM salon_appointment_requests ORDER BY appointment_date DESC, appointment_time DESC LIMIT 100",
+    appointments: "SELECT id, reference, salon_name AS salon, service_id AS service, appointment_date AS date, appointment_time AS time, price_minor AS amount_minor, deposit_status, appointment_status AS status, created_at FROM salon_appointment_requests ORDER BY appointment_date DESC, appointment_time DESC LIMIT 100",
     inventory: "SELECT p.name_en AS product, v.display_name AS vendor, pv.sku, i.quantity_on_hand AS on_hand, i.quantity_reserved AS reserved, (i.quantity_on_hand-i.quantity_reserved) AS available, i.reorder_level AS reorder_at, i.updated_at FROM inventory i JOIN product_variants pv ON pv.id=i.variant_id JOIN products p ON p.id=pv.product_id JOIN vendors v ON v.id=i.vendor_id ORDER BY available ASC LIMIT 100",
     categories: "SELECT name_en AS name, name_ar, slug, sort_order, is_active FROM categories ORDER BY sort_order, name_en LIMIT 100",
-    shipments: "SELECT o.order_number AS order_ref, v.display_name AS vendor, s.courier_name AS courier, s.tracking_number, s.fulfillment_mode, s.status, s.shipping_fee_minor AS fee_minor, s.cod_collected_minor AS cod_minor, s.updated_at FROM shipments s JOIN orders o ON o.id=s.order_id JOIN vendors v ON v.id=s.vendor_id ORDER BY s.updated_at DESC LIMIT 100",
+    shipments: "SELECT s.id, o.order_number AS order_ref, v.display_name AS vendor, s.courier_name AS courier, s.tracking_number, s.fulfillment_mode, s.status, s.shipping_fee_minor AS fee_minor, s.cod_collected_minor AS cod_minor, s.updated_at FROM shipments s JOIN orders o ON o.id=s.order_id JOIN vendors v ON v.id=s.vendor_id ORDER BY s.updated_at DESC LIMIT 100",
     audit: "SELECT action, entity_type, entity_id, metadata_json, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 100"
   };
   if (section === "finance") {
@@ -221,9 +221,39 @@ async function adminSection(request: Request, env: Env): Promise<Response> {
   return json({error:"Unknown admin section"},404);
 }
 
+
+async function adminAction(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!sameOrigin(request)) return json({ error: "Invalid request origin" }, 403);
+  const user = await sessionUser(request, env.DB);
+  if (!user) return json({ error: "Authentication required" }, 401);
+  if (user.platform_role !== "admin") return json({ error: "Administrator access required" }, 403);
+  let body: { entity?: string; id?: string; status?: string };
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+  const entity = body.entity ?? "", id = body.id?.trim() ?? "", status = body.status ?? "";
+  if (!id || id.length > 128 || !/^[a-zA-Z0-9_-]+$/.test(id)) return json({ error: "Invalid record identifier" }, 400);
+  const rules: Record<string, { table: string; field: string; values: string[] }> = {
+    orders: { table: "orders", field: "order_status", values: ["placed","confirmed","processing","shipped","delivered","cancelled","returned"] },
+    shipments: { table: "shipments", field: "status", values: ["pending","ready","picked_up","in_transit","out_for_delivery","delivered","failed","returned"] },
+    vendors: { table: "vendors", field: "status", values: ["pending","approved","rejected","suspended"] },
+    catalogue: { table: "products", field: "status", values: ["draft","pending_review","active","rejected","archived"] },
+    appointments: { table: "salon_appointment_requests", field: "appointment_status", values: ["requested","confirmed","cancelled","completed"] }
+  };
+  const rule = rules[entity];
+  if (!rule || !rule.values.includes(status)) return json({ error: "Unsupported action or status" }, 400);
+  const result = await env.DB.prepare(`UPDATE ${rule.table} SET ${rule.field} = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
+    .bind(status, id).run();
+  const changed = (result as { meta?: { changes?: number } })?.meta?.changes ?? 0;
+  if (!changed) return json({ error: "Record not found or unchanged" }, 404);
+  await env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), user.id, "admin.status_updated", entity, id, JSON.stringify({ field: rule.field, value: status })).run();
+  return json({ ok: true, entity, id, status });
+}
+
 async function adminApi(request: Request, env: Env): Promise<Response> {
   if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);
   if (new URL(request.url).pathname === "/api/admin/section" && request.method === "GET") return adminSection(request, env);
+  if (new URL(request.url).pathname === "/api/admin/action") return adminAction(request, env);
   if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
   const user = await sessionUser(request, env.DB);
   if (!user) return json({ error: "Authentication required" }, 401);
