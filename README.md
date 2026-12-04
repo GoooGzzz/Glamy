@@ -65,7 +65,7 @@ npm run build
 
 For Worker and D1 work, configure Wrangler and use a local D1 database. Do not run local development against production data.
 
-## Database migrations
+## Administrator console\n\nThe bilingual operations dashboard is available at `/admin`. See [Administrator Setup](docs/ADMIN_SETUP.md) for role protection, one-time secure provisioning, and deployment requirements. The repository does not contain administrator credentials.\n\n## Database migrations
 
 Provision a D1 database and configure its binding as `DB` before applying migrations:
 
