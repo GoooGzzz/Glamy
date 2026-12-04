@@ -8,6 +8,6 @@ import "./admin.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    {window.location.pathname.replace(/\/$/, "") === "/admin" ? <AdminDashboard /> : <App />}
   </React.StrictMode>,
 );
