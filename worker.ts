@@ -108,13 +108,13 @@ async function auth(request: Request, env: Env): Promise<Response> {
     if (await rateLimited(request, env.DB)) return json({ error: "Too many attempts. Try again later." }, 429);
     let body: { email?: string; identifier?: string; password?: string };
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
-    const email = body.email?.trim().toLowerCase() ?? "";
+    const identifier = (body.identifier ?? body.email ?? "").trim().toLowerCase();
     const password = body.password ?? "";
-    if (password.length > 128) return json({ error: "Email or password is incorrect" }, 401);
-    const user = await env.DB.prepare("SELECT id, password_hash, status FROM users WHERE email = ?").bind(email)
+    if (password.length > 128 || identifier.length > 254) return json({ error: "Username or password is incorrect" }, 401);
+    const user = await env.DB.prepare("SELECT id, password_hash, status FROM users WHERE lower(email) = ? OR lower(username) = ?").bind(identifier, identifier)
       .first<{ id: string; password_hash: string | null; status: string }>();
     const valid = !!user?.password_hash && user.status === "active" && await verifyPassword(password, user.password_hash);
-    if (!valid) return json({ error: "Email or password is incorrect" }, 401);
+    if (!valid) return json({ error: "Username or password is incorrect" }, 401);
     return createSession(user.id, env.DB);
   }
   if (path === "/api/auth/me" && request.method === "GET") {
