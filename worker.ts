@@ -148,7 +148,7 @@ async function sessionUser(request: Request, db: D1Database): Promise<SessionUse
 async function bootstrapAdmin(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const configuredToken = env.ADMIN_BOOTSTRAP_TOKEN ?? "";
-  const suppliedToken = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const suppliedToken = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (configuredToken.length < 32 || suppliedToken !== configuredToken) return json({ error: "Not found" }, 404);
   if (!sameOrigin(request)) return json({ error: "Invalid request origin" }, 403);
   const existing = await env.DB.prepare("SELECT id FROM users WHERE platform_role = 'admin' LIMIT 1").first();
@@ -160,7 +160,7 @@ async function bootstrapAdmin(request: Request, env: Env): Promise<Response> {
   const email = body.email?.trim().toLowerCase() || null;
   const password = body.password ?? "";
   if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username) || fullName.length < 2 || fullName.length > 100 ||
-      (email && (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254)) ||
+      (email && (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || email.length > 254)) ||
       password.length < 16 || password.length > 128)
     return json({ error: "Provide a valid username, name, optional email and a 16–128 character password" }, 400);
   const duplicate = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) OR (? IS NOT NULL AND lower(email) = ?)").bind(username, email, email).first();
@@ -172,7 +172,8 @@ async function bootstrapAdmin(request: Request, env: Env): Promise<Response> {
 }
 
 async function adminApi(request: Request, env: Env): Promise<Response> {
-  if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);\n  if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
+  if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);
+  if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
   const user = await sessionUser(request, env.DB);
   if (!user) return json({ error: "Authentication required" }, 401);
   if (user.platform_role !== "admin") return json({ error: "Administrator access required" }, 403);
