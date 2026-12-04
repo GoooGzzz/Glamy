@@ -160,7 +160,7 @@ async function bootstrapAdmin(request: Request, env: Env): Promise<Response> {
   const email = body.email?.trim().toLowerCase() || null;
   const password = body.password ?? "";
   if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username) || fullName.length < 2 || fullName.length > 100 ||
-      (email && (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || email.length > 254)) ||
+      (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)) ||
       password.length < 16 || password.length > 128)
     return json({ error: "Provide a valid username, name, optional email and a 16–128 character password" }, 400);
   const duplicate = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) OR (? IS NOT NULL AND lower(email) = ?)").bind(username, email, email).first();
