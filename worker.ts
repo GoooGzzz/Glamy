@@ -171,8 +171,58 @@ async function bootstrapAdmin(request: Request, env: Env): Promise<Response> {
   return createSession(id, env.DB);
 }
 
+async function adminSection(request: Request, env: Env): Promise<Response> {
+  const user = await sessionUser(request, env.DB);
+  if (!user) return json({ error: "Authentication required" }, 401);
+  if (user.platform_role !== "admin") return json({ error: "Administrator access required" }, 403);
+  const section = new URL(request.url).searchParams.get("section") ?? "overview";
+  const queries: Record<string, string> = {
+    orders: "SELECT order_number AS reference, customer_name AS name, customer_phone AS contact, total_minor AS amount_minor, payment_method, payment_status, order_status AS status, created_at FROM orders ORDER BY created_at DESC LIMIT 100",
+    vendors: "SELECT display_name AS name, slug, contact_email AS email, contact_phone AS phone, commission_bps, status, created_at FROM vendors ORDER BY created_at DESC LIMIT 100",
+    catalogue: "SELECT p.name_en AS name, p.name_ar AS name_ar, p.brand, p.price_minor AS amount_minor, p.currency, p.status, v.display_name AS vendor, p.created_at FROM products p JOIN vendors v ON v.id=p.vendor_id ORDER BY p.created_at DESC LIMIT 100",
+    customers: "SELECT full_name AS name, email, phone, status, created_at FROM users WHERE platform_role='customer' ORDER BY created_at DESC LIMIT 100",
+    appointments: "SELECT reference, salon_name AS salon, service_id AS service, appointment_date AS date, appointment_time AS time, price_minor AS amount_minor, deposit_status, appointment_status AS status, created_at FROM salon_appointment_requests ORDER BY appointment_date DESC, appointment_time DESC LIMIT 100",
+    inventory: "SELECT p.name_en AS product, v.display_name AS vendor, pv.sku, i.quantity_on_hand AS on_hand, i.quantity_reserved AS reserved, (i.quantity_on_hand-i.quantity_reserved) AS available, i.reorder_level AS reorder_at, i.updated_at FROM inventory i JOIN product_variants pv ON pv.id=i.variant_id JOIN products p ON p.id=pv.product_id JOIN vendors v ON v.id=i.vendor_id ORDER BY available ASC LIMIT 100",
+    categories: "SELECT name_en AS name, name_ar, slug, sort_order, is_active FROM categories ORDER BY sort_order, name_en LIMIT 100",
+    shipments: "SELECT o.order_number AS order_ref, v.display_name AS vendor, s.courier_name AS courier, s.tracking_number, s.fulfillment_mode, s.status, s.shipping_fee_minor AS fee_minor, s.cod_collected_minor AS cod_minor, s.updated_at FROM shipments s JOIN orders o ON o.id=s.order_id JOIN vendors v ON v.id=s.vendor_id ORDER BY s.updated_at DESC LIMIT 100",
+    audit: "SELECT action, entity_type, entity_id, metadata_json, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 100"
+  };
+  if (section === "finance") {
+    const [payments, totals, commissions] = await Promise.all([
+      env.DB.prepare("SELECT payment_status AS status, COUNT(*) AS transactions, SUM(total_minor) AS amount_minor FROM orders GROUP BY payment_status ORDER BY amount_minor DESC").all(),
+      env.DB.prepare("SELECT COUNT(*) AS orders, COALESCE(SUM(CASE WHEN payment_status='paid' THEN total_minor ELSE 0 END),0) AS paid_minor, COALESCE(SUM(CASE WHEN payment_status='pending' THEN total_minor ELSE 0 END),0) AS pending_minor, COALESCE(SUM(CASE WHEN payment_status='refunded' THEN total_minor ELSE 0 END),0) AS refunded_minor FROM orders").first(),
+      env.DB.prepare("SELECT COALESCE(SUM(commission_minor),0) AS commission_minor FROM order_items").first()
+    ]);
+    return json({ section, available: true, metrics: [{label:"Orders",value:totals?.orders??0},{label:"Paid volume (EGP)",value:((totals?.paid_minor??0)/100).toLocaleString("en-EG",{minimumFractionDigits:2})},{label:"Pending volume (EGP)",value:((totals?.pending_minor??0)/100).toLocaleString("en-EG",{minimumFractionDigits:2})},{label:"Refunded volume (EGP)",value:((totals?.refunded_minor??0)/100).toLocaleString("en-EG",{minimumFractionDigits:2})},{label:"Recorded commissions (EGP)",value:((commissions?.commission_minor??0)/100).toLocaleString("en-EG",{minimumFractionDigits:2})}], columns:["status","transactions","amount_minor"], rows:payments.results, note:"Derived from recorded orders and order items. This is platform-recorded volume, not bank settlement or audited profit." });
+  }
+  if (section === "reports") {
+    const [orders, products, vendors, appointments] = await Promise.all([
+      env.DB.prepare("SELECT order_status AS label, COUNT(*) AS value FROM orders GROUP BY order_status").all(),
+      env.DB.prepare("SELECT status AS label, COUNT(*) AS value FROM products GROUP BY status").all(),
+      env.DB.prepare("SELECT status AS label, COUNT(*) AS value FROM vendors GROUP BY status").all(),
+      env.DB.prepare("SELECT appointment_status AS label, COUNT(*) AS value FROM salon_appointment_requests GROUP BY appointment_status").all()
+    ]);
+    return json({section,available:true,metrics:[],columns:["area","status","records"],rows:[...orders.results.map((x:any)=>({area:"Orders",status:x.label,records:x.value})),...products.results.map((x:any)=>({area:"Products",status:x.label,records:x.value})),...vendors.results.map((x:any)=>({area:"Partners",status:x.label,records:x.value})),...appointments.results.map((x:any)=>({area:"Appointments",status:x.label,records:x.value}))],note:"Live grouped counts from the configured database."});
+  }
+  if (section === "settings") return json({section,available:true,metrics:[{label:"Currency",value:"EGP"},{label:"Market",value:"Egypt"},{label:"Languages",value:"Arabic / English"},{label:"Authentication",value:"HttpOnly secure session"},{label:"Administrator role",value:"Role-checked on every admin API request"},{label:"Payment integrations",value:"Not configured"},{label:"Courier integrations",value:"Not configured"}],columns:[],rows:[],note:"Environment and integration status. Secrets are never displayed in this panel."});
+  if (section === "security") {
+    const [admins,sessions,logs] = await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE platform_role='admin' AND status='active'").first(),
+      env.DB.prepare("SELECT COUNT(*) AS count FROM auth_sessions WHERE expires_at>CURRENT_TIMESTAMP").first(),
+      env.DB.prepare("SELECT action,entity_type,entity_id,created_at FROM audit_logs ORDER BY created_at DESC LIMIT 50").all()
+    ]);
+    return json({section,available:true,metrics:[{label:"Active administrators",value:(admins as any)?.count??0},{label:"Unexpired sessions",value:(sessions as any)?.count??0}],columns:["action","entity_type","entity_id","created_at"],rows:logs.results,note:"Session counts include all unexpired accounts. Revoke access by suspending the relevant account; never share administrator passwords."});
+  }
+  if (queries[section]) {
+    const result = await env.DB.prepare(queries[section]).all();
+    return json({section,available:true,metrics:[],columns:result.results.length?Object.keys(result.results[0] as Record<string,unknown>):[],rows:result.results,note:"Live database records. No illustrative records are mixed into this list."});
+  }
+  if (["marketing","content","support"].includes(section)) return json({section,available:false,metrics:[],columns:[],rows:[],note:"This operational module is not yet backed by a database workflow. It is intentionally shown as not configured rather than populated with pretend records."});
+  return json({error:"Unknown admin section"},404);
+}
+
 async function adminApi(request: Request, env: Env): Promise<Response> {
-  if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);
+  if (new URL(request.url).pathname === "/api/admin/bootstrap") return bootstrapAdmin(request, env);\n  if (new URL(request.url).pathname === "/api/admin/section" && request.method === "GET") return adminSection(request, env);
   if (request.method !== "GET" || new URL(request.url).pathname !== "/api/admin/overview") return json({ error: "Not found" }, 404);
   const user = await sessionUser(request, env.DB);
   if (!user) return json({ error: "Authentication required" }, 401);
