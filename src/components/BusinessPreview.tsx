@@ -1,7 +1,5 @@
-import type { ReactNode } from "react";
-
 type Props = { language: "ar" | "en" };
-type Tile = { number: string; title: string; body: string; icon: string };
+type Tile = { number: string; title: string; body: string };
 const content = {
   en: {
     kicker: "THE GLAMY BUSINESS PREVIEW",
