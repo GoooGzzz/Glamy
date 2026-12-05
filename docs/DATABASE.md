@@ -1,6 +1,6 @@
 # GLAMY Database Model
 
-This document describes the tables present in the current SQL migrations. It is a schema map, not a claim that production D1 has been provisioned.
+This document describes the tables present in the current SQL migrations. Preview deployments create and bind a dedicated `glamy-marketplace-preview` D1 database and apply migrations before deploying the Worker. This does not provision or modify production resources.
 
 ## Entity relationship diagram
 
@@ -73,5 +73,6 @@ Never trust a vendor ID or role supplied only by the browser.
 - `0003_customer_commerce.sql`: persistent customer carts and customer order lookup index.
 - `0004_demo_catalogue.sql`: product image/source metadata and 13 clearly marked, non-purchasable retail reference products.
 - `0005_salon_appointments.sql`: customer appointment requests with pending salon confirmation and unpaid wallet/InstaPay deposit metadata.
+- `0006_admin_username.sql`: nullable unique username used for administrator sign-in.
 
-Apply migrations in numeric order to a provisioned D1 database. Review schema changes and migration rollback implications before applying them to a shared or production environment.
+The preview workflow provisions the named D1 database if missing, then runs `wrangler d1 migrations apply --remote` before deploying. It generates a temporary Wrangler config with the discovered database ID; the file is ignored by Git. Run this workflow only on `feat/identity-auth`. Production provisioning is a separate operation and is intentionally outside this workflow.

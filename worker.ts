@@ -449,7 +449,14 @@ async function salonAppointments(request: Request, env: Env): Promise<Response> 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
-    if (path === "/api/health") return json({ ok: true, service: "glamy-api", environment: "cloudflare-workers", timestamp: new Date().toISOString() });
+    if (path === "/api/health") {
+      try {
+        await env.DB.prepare("SELECT 1 AS ready").first();
+        return json({ ok: true, service: "glamy-api", environment: "cloudflare-workers", database: "ready", timestamp: new Date().toISOString() });
+      } catch {
+        return json({ ok: false, service: "glamy-api", environment: "cloudflare-workers", database: "unavailable", timestamp: new Date().toISOString() }, 503);
+      }
+    }
     if (path.startsWith("/api/auth/")) return auth(request, env);
     if (path.startsWith("/api/admin/")) return adminApi(request, env);
     if (path === "/api/salon-appointments") return salonAppointments(request, env);

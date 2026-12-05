@@ -11,14 +11,22 @@ const env = {
   },
 };
 
-test("health endpoint returns service status without database access", async () => {
-  const response = await worker.fetch(new Request("https://glamy.test/api/health"), env);
+test("health endpoint reports service and database readiness", async () => {
+  const readyEnv = { ...env, DB: { prepare: (query) => ({ first: async () => query === "SELECT 1 AS ready" ? { ready: 1 } : null }) } };
+  const response = await worker.fetch(new Request("https://glamy.test/api/health"), readyEnv);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json().then(({ ok, service }) => ({ ok, service })), {
+  assert.deepEqual(await response.json().then(({ ok, service, database }) => ({ ok, service, database })), {
     ok: true,
     service: "glamy-api",
+    database: "ready",
   });
   assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("health endpoint returns 503 when D1 is unavailable", async () => {
+  const response = await worker.fetch(new Request("https://glamy.test/api/health"), env);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json().then(({ ok, database }) => ({ ok, database })), { ok: false, database: "unavailable" });
 });
 
 test("cart read requires a customer session", async () => {
