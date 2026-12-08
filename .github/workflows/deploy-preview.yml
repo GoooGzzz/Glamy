@@ -18,9 +18,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Create Pages project if it does not exist
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: "162d0b3e499dce811ef6f6f67d2778cc"
+          command: pages project create glamy --production-branch=main
       - name: Deploy Pages preview
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: "162d0b3e499dce811ef6f6f67d2778cc"
           command: pages deploy dist --project-name=glamy --branch=develop
