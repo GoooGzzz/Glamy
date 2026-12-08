@@ -1,0 +1,32 @@
+name = "glamy-api"
+main = "api/src/index.ts"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "preview"
+ALLOWED_ORIGINS = "https://glamy.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "glamy-preview"
+database_id = "REPLACE_WITH_PREVIEW_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "glamy-preview-media"
+
+[env.production]
+name = "glamy-api-production"
+vars = { ENVIRONMENT = "production", ALLOWED_ORIGINS = "https://glamy.makeup" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "glamy-production"
+database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "glamy-production-media"
