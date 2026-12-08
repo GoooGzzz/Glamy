@@ -27,3 +27,32 @@ For automated provisioning and Worker deployment, extend the token with **Worker
 ## Production launch gates
 
 Do not enable live payments, vendor withdrawals or production order processing until the merchant-of-record, KYC, commission/settlement, payment-provider, courier/COD and returns policies in the implementation plan are approved. Provider credentials must be stored as Worker secrets.
+
+
+## GLAMY custom domain: glamy.makeup
+
+The intended production hostname is `https://glamy.makeup` (apex domain). The `www.glamy.makeup` hostname should be added separately and redirected to the apex after the apex is active.
+
+### Cloudflare zone and Pages binding
+
+1. In the Cloudflare account that owns Pages project `glamy`, onboard `glamy.makeup` as a zone using the full DNS setup.
+2. Cloudflare will assign two authoritative nameservers. Copy the exact nameserver hostnames from the zone's Overview page; do not guess them.
+3. In **Workers & Pages → glamy → Custom domains**, choose **Set up a custom domain**, enter `glamy.makeup`, and activate it. Cloudflare Pages requires the apex domain to be a zone on the same account as the Pages project.
+4. Confirm Cloudflare creates the Pages DNS record and that the custom-domain status becomes Active.
+
+### Namecheap registrar update
+
+1. Sign in to Namecheap and open **Domain List → Manage** next to `glamy.makeup`.
+2. Under **Nameservers**, choose **Custom DNS**.
+3. Paste the two exact Cloudflare nameservers from the Cloudflare zone Overview and save with the checkmark.
+4. Return to Cloudflare and wait for nameserver verification and certificate issuance.
+
+Changing nameservers changes the authoritative DNS provider. Before switching, preserve any existing MX, SPF, DKIM, DMARC, verification and other required records by recreating them in Cloudflare DNS. Do not replace nameservers if the domain is not in your Namecheap account or if you have not confirmed the current mail/DNS records.
+
+Namecheap documents the registrar-side procedure here: https://www.namecheap.com/support/knowledgebase/article.aspx/9607/2210/how-to-set-up-dns-records-for-your-domain-in-a-cloudflare-account/
+
+Cloudflare's apex Pages domain requirements are documented here: https://developers.cloudflare.com/pages/configuration/custom-domains/
+
+### Current external prerequisites
+
+This repository change sets the canonical site URL only. It does not prove that the domain is registered, that the Cloudflare zone exists, that Namecheap nameservers have been changed, or that Pages has activated the custom domain. Those steps require the account owners' dashboards and the actual Cloudflare-assigned nameservers.
