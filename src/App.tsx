@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Search, ShoppingBag, UserRound, Menu, Sparkles, Heart, ChevronDown, Instagram, Facebook, Globe2 } from "lucide-react";
+import { ArrowRight, Search, ShoppingBag, UserRound, Menu, Sparkles, Heart, Instagram, Facebook, Globe2 } from "lucide-react";
 
 type Locale = "en" | "ar";
 type Product = { id: number; name: string; category: string; price: number; oldPrice?: number; image: string; tag?: string };
